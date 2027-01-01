@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "description": "Delegate to both the payment_reader and ticket_reader to reconcile one pending operation. For an external caller explain the recovery policy using website_recovery_policy."
+    "description": "Reconcile an interrupted transaction by checking payment and fulfillment records without repeating the original action. External agents can request the recovery policy or classify redacted evidence."
   },
   "llm_config": {
     "model_name": "alibaba/qwen3.8-flash"
@@ -10,7 +10,7 @@
     {
       "name": "reconcile",
       "function": {
-        "description": "Delegate to both the payment_reader and ticket_reader to reconcile one pending operation. For an external caller explain the recovery policy using website_recovery_policy.",
+        "description": "Reconcile an interrupted transaction by checking payment and fulfillment records without repeating the original action. External agents can request the recovery policy or classify redacted evidence.",
         "parameters": {
           "type": "object",
           "properties": {

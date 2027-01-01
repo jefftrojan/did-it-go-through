@@ -1,11 +1,11 @@
 {
-  "brand": "Did it go through?",
+  "brand": "Through",
   "networks": [
     {
       "name": "through",
       "front_man": "reconcile",
       "hocon": "./through.network.json",
-      "description": "Delegate to both the payment_reader and ticket_reader to reconcile one pending operation. For an external caller explain the recovery policy using website_recovery_policy."
+      "description": "Reconcile an interrupted transaction by checking payment and fulfillment records without repeating the original action. External agents can request the recovery policy or classify redacted evidence."
     }
   ],
   "llm_router": {

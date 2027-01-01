@@ -1,5 +1,6 @@
 {
   "name": "did-it-go-through",
+  "description": "Through helps developers build AI agents that check payment and fulfillment records after a lost confirmation without repeating the transaction.",
   "type": "module",
   "private": true,
   "engines": {
