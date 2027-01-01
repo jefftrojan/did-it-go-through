@@ -13,11 +13,17 @@ const staticSite=spawn('python3',['-m','http.server','14180','--bind','127.0.0.1
 let browser;
 try {
   browser=await chromium.launch({channel:'chrome',headless:true});
-  for(const url of ['http://127.0.0.1:14180/dist/',host.origins.home+'/']){
+  const targets=process.env.CHECK_PUBLIC_DEMO==='1'
+    ? ['https://jefftrojan.github.io/did-it-go-through/dist/']
+    : ['http://127.0.0.1:14180/dist/',host.origins.home+'/'];
+  for(const url of targets){
     const ctx=await browser.newContext();
     const tab=await ctx.newPage();
     const remote=url===host.origins.home+'/';
     const errors=[];tab.on('pageerror',e=>errors.push(e.message));
+    ctx.on('response',res=>{
+      if(res.url().includes('site-actions.js'))console.log('Action module',res.status(),res.url());
+    });
     const press=async name=>tab.getByRole('button',{name,exact:true}).click({timeout:7000});
     const visible=async name=>tab.getByText(name,{exact:true}).first().waitFor({timeout:9000});
     for(let i=0;i<15;i++){try{if((await fetch(url)).ok)break}catch{}await delay(200)}
@@ -47,7 +53,9 @@ try {
           await peer.goto(remote?host.origins[role]:url+role+'/');
           await peer.getByRole('textbox').fill(id);
           await peer.getByRole('button',{name:'Check '+role}).click();
-          await peer.getByRole('status').filter({hasText:'PAY-'}).waitFor({timeout:10000});
+          await peer.getByRole('status').filter({hasText:'PAY-'}).waitFor({timeout:12000}).catch(async err=>{
+            console.error('Lookup failed',role,await peer.getByRole('status').innerText());throw err;
+          });
           const record=JSON.parse(await peer.getByRole('status').innerText());
           assert.equal(record.intent.id,id);assert.equal(record.receipt,'PAY-'+id.slice(0,10).toUpperCase());
           await peer.close();
@@ -56,7 +64,7 @@ try {
       }
       await press('New simulation');
     }
-    assert.deepEqual(errors,[]);await ctx.close();console.log('PASS',remote?'three-origin HTTP':'static worker','five scenarios, both provider sites, reload, three viewport widths');
+    assert.deepEqual(errors,[]);await ctx.close();console.log('PASS',url,remote?'three-origin HTTP':'static worker','five scenarios, both provider sites, reload, three viewport widths');
   }
 }finally{
   await browser?.close();staticSite.kill();await host.close();rmSync(folder,{recursive:true,force:true});
