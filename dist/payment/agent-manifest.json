@@ -28,7 +28,7 @@
   },
   "actions": {
     "version": 1,
-    "module": "./site-actions.js",
+    "module": "./site-actions.js?v=2",
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
       "inspect_record"

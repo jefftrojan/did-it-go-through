@@ -1,0 +1,63 @@
+// Run against fresh browser contexts. No external credentials, providers or money.
+import {chromium} from 'playwright-core';
+import assert from 'node:assert/strict';
+import {launch} from '../server.mjs';
+import {spawn} from 'node:child_process';
+import {setTimeout as delay} from 'node:timers/promises';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+const folder=mkdtempSync(join(tmpdir(),'through-browser-'));
+const host=await launch(14173,folder);
+const staticSite=spawn('python3',['-m','http.server','14180','--bind','127.0.0.1'],{stdio:'ignore'});
+let browser;
+try {
+  browser=await chromium.launch({channel:'chrome',headless:true});
+  for(const url of ['http://127.0.0.1:14180/dist/',host.origins.home+'/']){
+    const ctx=await browser.newContext();
+    const tab=await ctx.newPage();
+    const remote=url===host.origins.home+'/';
+    const errors=[];tab.on('pageerror',e=>errors.push(e.message));
+    const press=async name=>tab.getByRole('button',{name,exact:true}).click({timeout:7000});
+    const visible=async name=>tab.getByText(name,{exact:true}).first().waitFor({timeout:9000});
+    for(let i=0;i<15;i++){try{if((await fetch(url)).ok)break}catch{}await delay(200)}
+    await tab.goto(url);await visible('Review booking');
+    for(const width of [390,768,1280]){
+      await tab.setViewportSize({width,height:850});
+      assert.ok(await tab.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    }
+    async function check(){
+      await press('Recover booking');if(remote)await press('Allow both lookups');
+    }
+    for(const mode of ['lost','paid','offline','declined','normal']){
+      await tab.getByRole('combobox').selectOption(mode);
+      await press('Review booking');await press('Pay 25,000 RWF · Demo');
+      if(['lost','paid','offline'].includes(mode)){
+        await visible('Recover booking');await tab.reload();await check();
+        if(mode==='offline'){await visible('Check again');await press('Check again');if(remote)await press('Allow both lookups')}
+        if(mode==='paid'){await press('Review ticket issuance');await visible('0 RWF');await press('Issue against receipt')}
+      }
+      if(mode==='declined'){await visible('0 charges');await press('New booking');continue}
+      await visible('Print ticket');await visible('1 charge');await visible('1 ticket');
+      if(mode==='lost'){
+        await press('View records');
+        const id=(await tab.locator('dialog code').innerText()).match(/[0-9a-f]{32}/)[0];
+        for(const role of ['payment','ticket']){
+          const peer=await ctx.newPage();
+          await peer.goto(remote?host.origins[role]:url+role+'/');
+          await peer.getByRole('textbox').fill(id);
+          await peer.getByRole('button',{name:'Check '+role}).click();
+          await peer.getByRole('status').filter({hasText:'PAY-'}).waitFor({timeout:10000});
+          const record=JSON.parse(await peer.getByRole('status').innerText());
+          assert.equal(record.intent.id,id);assert.equal(record.receipt,'PAY-'+id.slice(0,10).toUpperCase());
+          await peer.close();
+        }
+        await press('Close dialog');
+      }
+      await press('New simulation');
+    }
+    assert.deepEqual(errors,[]);await ctx.close();console.log('PASS',remote?'three-origin HTTP':'static worker','five scenarios, both provider sites, reload, three viewport widths');
+  }
+}finally{
+  await browser?.close();staticSite.kill();await host.close();rmSync(folder,{recursive:true,force:true});
+}

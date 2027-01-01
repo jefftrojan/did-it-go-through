@@ -16,3 +16,7 @@ jobs:
           package-manager-cache: false
       - run: node --test tests/*.test.mjs
       - run: node tools/standalone.mjs
+      - name: Exercise all five cases on static hosting and three local origins
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.59.1
+          node tests/browser.mjs
