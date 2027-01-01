@@ -1,0 +1,36 @@
+{
+  "metadata": {
+    "description": "Read the payment status of a sandbox operation through its read-only tool."
+  },
+  "llm_config": {
+    "model_name": "alibaba/qwen3.8-flash"
+  },
+  "max_steps": 5,
+  "tools": [
+    {
+      "name": "payment_reader",
+      "function": {
+        "description": "Read the payment status of a sandbox operation through its read-only tool.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "Read the payment status of a sandbox operation through its read-only tool. Only report the returned evidence. Never retry or initiate any transaction. If evidence is incomplete, explicitly say the result is unknown.",
+      "tools": [
+        "website_inspect_record"
+      ]
+    },
+    {
+      "name": "website_inspect_record",
+      "toolbox": "website_inspect_record"
+    }
+  ]
+}

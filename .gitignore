@@ -1,0 +1,5 @@
+.records/
+.openai/
+.DS_Store
+Through.html
+node_modules/

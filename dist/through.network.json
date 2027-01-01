@@ -1,0 +1,88 @@
+{
+  "metadata": {
+    "description": "Delegate to both the payment_reader and ticket_reader to reconcile one pending operation. For an external caller explain the recovery policy using website_recovery_policy."
+  },
+  "llm_config": {
+    "model_name": "alibaba/qwen3.8-flash"
+  },
+  "max_steps": 5,
+  "tools": [
+    {
+      "name": "reconcile",
+      "function": {
+        "description": "Delegate to both the payment_reader and ticket_reader to reconcile one pending operation. For an external caller explain the recovery policy using website_recovery_policy.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "Delegate to both the payment_reader and ticket_reader to reconcile one pending operation. For an external caller explain the recovery policy using website_recovery_policy. Only report the returned evidence. Never retry or initiate any transaction. If evidence is incomplete, explicitly say the result is unknown.",
+      "tools": [
+        "payment_reader",
+        "ticket_reader",
+        "website_recovery_policy"
+      ]
+    },
+    {
+      "name": "payment_reader",
+      "function": {
+        "description": "Check the payment provider for the current operation. Return the result unchanged.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "Check the payment provider for the current operation. Return the result unchanged. Only report the returned evidence. Never retry or initiate any transaction. If evidence is incomplete, explicitly say the result is unknown.",
+      "tools": [
+        "website_read_payment"
+      ]
+    },
+    {
+      "name": "ticket_reader",
+      "function": {
+        "description": "Check the ticket provider for the current operation. Return the result unchanged.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "Check the ticket provider for the current operation. Return the result unchanged. Only report the returned evidence. Never retry or initiate any transaction. If evidence is incomplete, explicitly say the result is unknown.",
+      "tools": [
+        "website_read_ticket"
+      ]
+    },
+    {
+      "name": "website_read_payment",
+      "toolbox": "website_read_payment"
+    },
+    {
+      "name": "website_read_ticket",
+      "toolbox": "website_read_ticket"
+    },
+    {
+      "name": "website_recovery_policy",
+      "toolbox": "website_recovery_policy"
+    }
+  ]
+}

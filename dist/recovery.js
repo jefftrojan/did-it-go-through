@@ -1,0 +1,111 @@
+// Through recovery kit. No network privileges other than the two supplied read operations.
+export const MODES = ['lost', 'paid', 'declined', 'offline', 'normal'];
+export const INTENT = ['id','from','to','day','time','seat','fare','currency','mode'];
+export const sameIntent = (a,b) => !!a && !!b && INTENT.every(k=>a[k]===b[k]);
+export function validateIntent(x) {
+  if (!x || !/^[a-f0-9]{32}$/.test(x.id) || x.from!=='Kigali' || x.to!=='Kampala' ||
+      !/^20\d\d-\d\d-\d\d$/.test(x.day) || new Date(x.day+'T12:00Z').toISOString().slice(0,10)!==x.day ||
+      x.time!=='07:30' || !['4A','4B','5A','5B','6A','6B'].includes(x.seat) ||
+      x.currency!=='RWF' || x.fare!==25000 || !MODES.includes(x.mode) ||
+      !INTENT.every(k=>typeof x[k]==='string'||k==='fare')) throw Error('Invalid booking details');
+  return Object.fromEntries(INTENT.map(k=>[k,x[k]]));
+}
+export function newIntent(day,seat,mode) {
+  const id=Array.from(crypto.getRandomValues(new Uint8Array(16)), n=>n.toString(16).padStart(2,'0')).join('');
+  return validateIntent({id,day,seat,mode,from:'Kigali',to:'Kampala',time:'07:30',fare:25000,currency:'RWF'});
+}
+export function evaluate(intent, payment, ticket) {
+  // Only positive evidence can authorize progress. Absence isn't rejection.
+  if (!payment || !ticket) return 'unknown';
+  if (!sameIntent(intent,payment.intent) || !sameIntent(intent,ticket.intent)) return 'conflict';
+  if (payment.status==='declined' && payment.charges===0 && ticket.status==='none' && ticket.issued===0) return 'declined';
+  if (payment.status!=='settled' || payment.charges!==1 || !payment.receipt) return 'conflict';
+  if (ticket.status==='none' && ticket.issued===0) return 'paid';
+  if (ticket.status==='issued' && ticket.issued===1 && ticket.receipt===payment.receipt && ticket.number) return 'confirmed';
+  return 'conflict';
+}
+export async function recover(intent, providers, run, timeout=5000) {
+  const evidence={payment:null,ticket:null}, seen=new Set();
+  let closed=false, timer;
+  const read=async name=>{
+    if (closed || seen.has(name) || !['payment','ticket'].includes(name)) return {status:'unavailable'};
+    seen.add(name);
+    try {
+      const value=await providers[name](intent);
+      if (!closed && value) evidence[name]=value;
+      return {status:value?.status || 'unavailable'};
+    } catch {return {status:'unavailable'}}
+  };
+  const work=async()=>{
+    if (run) await run(read);
+    else await Promise.all(['payment','ticket'].map(read));
+  };
+  try {
+    await Promise.race([work(),new Promise(resolve=>{timer=setTimeout(resolve,timeout)})]);
+  } catch { /* Any missing read leaves this operation unresolved. */ }
+  finally {closed=true;clearTimeout(timer)}
+  return {...evidence, state:evaluate(intent,evidence.payment,evidence.ticket)};
+}
+export function recordPayment(intent, prior) {
+  intent=validateIntent(intent);
+  if(prior && !sameIntent(prior.intent,intent)) throw Error('Operation already bound to other details');
+  if(prior) return prior;
+  const deny=intent.mode==='declined';
+  return {intent,status:deny?'declined':'settled',charges:deny?0:1,
+    receipt:deny?null:'PAY-'+intent.id.slice(0,10).toUpperCase(),at:Date.now()};
+}
+export function recordTicket(intent, payment, prior) {
+  intent=validateIntent(intent);
+  if(!sameIntent(payment?.intent,intent)||payment.status!=='settled'||payment.charges!==1||!payment.receipt) throw Error('Payment not verified');
+  if(prior && evaluate(intent,payment,prior)!=='confirmed') throw Error('Conflicting ticket');
+  return prior || {intent,status:'issued',issued:1,receipt:payment.receipt,
+    number:'KGL-'+intent.id.slice(-10).toUpperCase(),at:Date.now()};
+}
+export const noTicket=intent=>({intent,status:'none',issued:0});
+export function journal(storage) {
+  const prefix='through.v1.';
+  const get=k=>JSON.parse(storage.getItem(prefix+k)||'null');
+  const put=(k,v)=>storage.setItem(prefix+k,JSON.stringify(v));
+  const save=row=>{put('op.'+row.intent.id,row);return row};
+  return {
+    get,put,save, find:id=>get('op.'+id),
+    list:()=>Object.keys(storage).filter(k=>k.startsWith(prefix+'op.')).map(k=>get(k.slice(prefix.length))).filter(Boolean).sort((a,b)=>b.created-a.created),
+    start(intent) {
+      validateIntent(intent);
+      if(get('op.'+intent.id))throw Error('Duplicate operation');
+      const row=save({intent,created:Date.now(),state:'unknown',events:[]});
+      put('active',intent.id);
+      return row;
+    }
+  };
+}
+export function localProviders(store) {
+  // Single-browser sandbox. Only the three-origin server provides durable independent stores.
+  const payment=async x=>store.get('pay.'+x.id);
+  const ticket=async x=>store.get('pass.'+x.id)||noTicket(x);
+  const issue=async x=>{
+    const t=recordTicket(x,await payment(x),store.get('pass.'+x.id));
+    store.put('pass.'+x.id,t);return t;
+  };
+  return {payment,ticket,issue,async book(x){
+    const p=recordPayment(x,await payment(x));store.put('pay.'+x.id,p);
+    if(p.status==='declined')return p;
+    if(x.mode!=='paid')await issue(x);
+    if(x.mode!=='normal')throw Error('Connection interrupted');
+    return p;
+  }};
+}
+export function httpProviders(urls) {
+  const request=async (base,path,data)=>{
+    const res=await fetch(base+path,{method:data?'POST':'GET',headers:data?{'Content-Type':'application/json'}:{},
+      body:data?JSON.stringify(data):undefined,cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(6000)});
+    if(!res.ok) throw Error('Provider returned '+res.status);
+    return res.json();
+  };
+  return {
+    payment:x=>request(urls.payment,'/api/payment/'+x.id),
+    ticket:x=>request(urls.ticket,'/api/ticket/'+x.id).then(t=>t||noTicket(x)),
+    book:x=>request(urls.ticket,'/api/book',x),
+    issue:x=>request(urls.ticket,'/api/issue',x)
+  };
+}

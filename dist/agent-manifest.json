@@ -1,0 +1,39 @@
+{
+  "brand": "Did it go through?",
+  "networks": [
+    {
+      "name": "through",
+      "front_man": "reconcile",
+      "hocon": "./through.network.json",
+      "description": "Delegate to both the payment_reader and ticket_reader to reconcile one pending operation. For an external caller explain the recovery policy using website_recovery_policy."
+    }
+  ],
+  "llm_router": {
+    "base_url": "browser://mock",
+    "mock": true,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": []
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": true,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "read_payment",
+      "read_ticket",
+      "recovery_policy"
+    ]
+  }
+}

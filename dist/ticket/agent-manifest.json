@@ -1,0 +1,37 @@
+{
+  "brand": "ticket ledger",
+  "networks": [
+    {
+      "name": "provider",
+      "front_man": "ticket_reader",
+      "hocon": "./provider.network.json",
+      "description": "Read the ticket status of a sandbox operation through its read-only tool."
+    }
+  ],
+  "llm_router": {
+    "base_url": "browser://mock",
+    "mock": true,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": []
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": true,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "inspect_record"
+    ]
+  }
+}

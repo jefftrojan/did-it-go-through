@@ -1,0 +1,4 @@
+Through · Did it go through?
+Includes browser runtime files and action bridge markup from Cognizant AI Lab's agentic-web project, skills/agentify-website/runtime and the agentified pizza example, under Apache License 2.0.
+https://github.com/cognizant-ai-labs/agentic-web
+Original notices and license are in dist/runtime. Only the browser modules used here are bundled. Peer bridge paths were adjusted for subdirectories.

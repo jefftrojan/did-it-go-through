@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Through · Ticket office</title><link rel="stylesheet" href="../style.css" id="css"></head>
+<body><main class="wrap" style="max-width:640px;padding-top:10vh"><section class="intro"><h1>Ticket office</h1><span class="tag">Sandbox</span></section><section class="card controls">
+<p>Check one ticket record independently using the operation ID from your booking.</p>
+<form style="display:grid;gap:18px"><label class="field">Operation ID<input required autocomplete="off" pattern="[a-f0-9]{32}" maxlength="32" placeholder="Paste the 32-character ID"></label><button class="cta">Check ticket</button></form>
+<pre id="output" role="status">Waiting for a reference.</pre></section></main>
+<script type="module">
+const nested=location.pathname.endsWith('/ticket/')||location.pathname.endsWith('/ticket/index.html');
+if(nested)document.getElementById('css').href='../style.css';
+const {runGraph}=await import(nested?'../agent.js':'./agent.js');
+const output=document.querySelector('pre');
+document.querySelector('form').onsubmit=async e=>{
+ e.preventDefault();const id=document.querySelector('input').value.trim();
+ output.textContent='Checking…';
+ try{await runGraph(null,{providerId:id});if(output.textContent==='Checking…')output.textContent='Record unavailable.'}
+ catch{output.textContent='The provider could not verify the record.'}
+};
+</script></body></html>
