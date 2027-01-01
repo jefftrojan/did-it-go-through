@@ -2,7 +2,7 @@
 export function attachReader(){return ()=>{}}
 export function registerActions(actions){
   actions.register({name:'inspect_record',description:'Look up the sandbox payment by its 32-character operation ID.',effect:'read',
-  inputSchema:{type:'object',properties:{id:{type:'string',pattern:'^[0-9a-f]{32}$'}},required:['id'],additionalProperties:false},
+  inputSchema:{type:'object',properties:{id:{type:'string',minLength:32,maxLength:32}},required:['id'],additionalProperties:false},
   execute:async({id})=>{
     if(!/^[a-f0-9]{32}$/.test(id))return {status:'invalid'};
     let record;

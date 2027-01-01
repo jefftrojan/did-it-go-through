@@ -18,10 +18,21 @@ export function evaluate(intent, payment, ticket) {
   // Only positive evidence can authorize progress. Absence isn't rejection.
   if (!payment || !ticket) return 'unknown';
   if (!sameIntent(intent,payment.intent) || !sameIntent(intent,ticket.intent)) return 'conflict';
-  if (payment.status==='declined' && payment.charges===0 && ticket.status==='none' && ticket.issued===0) return 'declined';
-  if (payment.status!=='settled' || payment.charges!==1 || !payment.receipt) return 'conflict';
-  if (ticket.status==='none' && ticket.issued===0) return 'paid';
-  if (ticket.status==='issued' && ticket.issued===1 && ticket.receipt===payment.receipt && ticket.number) return 'confirmed';
+  return classify({
+    wallet:payment.status,operator:ticket.status,charges:payment.charges,tickets:ticket.issued,
+    detailsMatch:true,receiptPresent:!!payment.receipt,
+    receiptMatches:ticket.receipt===payment.receipt,ticketPresent:!!ticket.number
+  });
+}
+// Public, stateless peer action. The caller compares personal fields on its own origin.
+export function classify({wallet,operator,charges,tickets,detailsMatch,receiptPresent,receiptMatches,ticketPresent}){
+  if(wallet==='unknown'||operator==='unknown')return 'unknown';
+  if(detailsMatch!==true)return 'conflict';
+  if(operator==='none' && (tickets!==0||ticketPresent!==false))return 'conflict';
+  if(wallet==='declined' && charges===0 && !receiptPresent && operator==='none')return 'declined';
+  if(wallet!=='settled'||charges!==1||receiptPresent!==true)return 'conflict';
+  if(operator==='none')return 'paid';
+  if(operator==='issued'&&tickets===1&&receiptMatches===true&&ticketPresent===true)return 'confirmed';
   return 'conflict';
 }
 export async function recover(intent, providers, run, timeout=5000) {

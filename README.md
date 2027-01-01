@@ -62,3 +62,18 @@ The in-page Developer kit runs 500 synthetic cases in memory. The automated suit
 ## License
 
 Apache-2.0. See LICENSE and NOTICE for the reference runtime attribution.
+
+## Calling Through from another agentic site
+
+Link the peer network at `https://jefftrojan.github.io/did-it-go-through/dist/through`. The action bridge shares two read-only actions, `recovery_policy` and `classify_evidence`. The latter accepts redacted caller observations, for example
+
+```json
+{
+  "wallet": "settled", "operator": "none",
+  "charges": 1, "tickets": 0,
+  "detailsMatch": true, "receiptPresent": true,
+  "receiptMatches": false, "ticketPresent": false
+}
+```
+
+This returns the state `paid` and `automaticRetry: false`. The caller owns the comparison and evidence. This classification does not attest to the accuracy of the caller's records. Never pass operation IDs, ticket numbers, receipts or passenger names to the public classifier.

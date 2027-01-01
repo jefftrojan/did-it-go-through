@@ -1,6 +1,18 @@
+import {classify} from './recovery.js';
 let active;
 export function attachReader(read){active=read;return ()=>{if(active===read)active=null}}
 export function registerActions(actions){
+  const flag={type:'boolean'}, count={type:'integer',minimum:0};
+  const properties={
+    wallet:{type:'string',enum:['settled','declined','unknown']},
+    operator:{type:'string',enum:['issued','none','unknown']},
+    charges:count,tickets:count,detailsMatch:flag,receiptPresent:flag,receiptMatches:flag,ticketPresent:flag
+  };
+  actions.register({name:'classify_evidence',effect:'read',availability:'bridge',callerOrigins:['*'],
+    description:'Classify caller-supplied evidence. Compare IDs and original details locally. Never send IDs. This cannot verify provider data or execute a write.',
+    inputSchema:{type:'object',properties,required:Object.keys(properties),additionalProperties:false},
+    execute:args=>({state:classify(args),automaticRetry:false,source:'caller-supplied'})
+  });
   for(const key of ['payment','ticket'])actions.register({
     name:'read_'+key,description:'Read only the '+key+' status of the operation approved in the current tab.',
     effect:'read',inputSchema:{type:'object',properties:{},additionalProperties:false},

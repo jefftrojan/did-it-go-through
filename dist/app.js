@@ -92,7 +92,7 @@ function review(onlyIssue){
 async function verify(recovery){
   const x=op.intent;
   busy='Checking both records…';
-  log('Recovery','Reading the wallet and ticket office by operation ID.');
+  log('Recovery',offlineFile?'Reading both records by operation ID.':'Delegating to the wallet and ticket readers in this browser.');
   const simulateOutage=x.mode==='offline'&&!op.checked;
   const readers={payment:simulateOutage?async()=>null:providers.payment,ticket:providers.ticket};
   let graphError=false;
@@ -150,8 +150,8 @@ function evidence(){
  show('Provider records','<p>Last verified responses for this operation. Unknown means the provider has not confirmed its result.</p>'+
   '<div class="box"><h3>Wallet</h3>'+kv('Status',p?.status??'Unknown')+kv('Charges',p?.charges??'Unknown')+kv('Receipt',p?.receipt||'—')+'</div>'+
   '<div class="box"><h3>Ticket office</h3>'+kv('Tickets',t?.issued??'Unknown')+kv('Ticket',t?.number||'—')+kv('Payment receipt',t?.receipt||'—')+'</div>'+
-  '<code>Operation ID<br>'+escapeText(x.id)+'</code>'+
-  (!offlineFile?'<p>Check either provider independently. Copy the operation ID above into the <a target="_blank" rel="noopener" href="'+(origins?.payment||'./payment/')+'">wallet</a> or <a target="_blank" rel="noopener" href="'+(origins?.ticket||'./ticket/')+'">ticket office</a>.</p>':'')+
+  '<code>Operation ID<br>'+escapeText(x.id)+'</code>'+button('copy','Copy operation ID','alt')+
+  (!offlineFile?'<p>Inspect this ID independently at the <a target="_blank" rel="noopener" href="'+(origins?.payment||'./payment/')+'">wallet</a> or <a target="_blank" rel="noopener" href="'+(origins?.ticket||'./ticket/')+'">ticket office</a>.</p>':'')+
   button('export','Download operation log','alt','layers'));
 }
 function models(){
@@ -161,7 +161,7 @@ function models(){
 function kit(){
  show('Developer kit','<p>The recovery API accepts a saved operation and two read functions. It cannot submit a payment.</p><pre>const result = await recover(intent, {\n  payment: readWallet,\n  ticket: readOperator\n});\n\n// Unknown stays blocked.\nif (result.state === "confirmed") {\n  showTicket(result.ticket);\n}</pre>'+
  '<div class="box"><h3>Run a local stress test</h3><p>500 synthetic bookings across five cases. Each includes five duplicate deliveries to test the record functions in memory.</p><div id="result"></div>'+button('benchmark','Run 500 cases','alt','activity')+'</div>'+
- (offlineFile?'':'<p><a href="./agent-manifest.json" target="_blank">Agent manifest</a> · <a href="./through.network.json" target="_blank">Network</a> · <a href="./recovery.js" download>Download SDK</a></p>')+
+ (offlineFile?'':'<p>Other sites can call <code>classify_evidence</code> with counts and match flags. Booking IDs stay on the caller’s site.</p><p><a href="./agent-manifest.json" target="_blank">Agent manifest</a> · <a href="./through.network.json" target="_blank">Network</a> · <a href="./recovery.js" download>Download SDK</a></p>')+
  '<p><a href="https://github.com/jefftrojan/did-it-go-through" target="_blank" rel="noopener">View source on GitHub</a></p>');
 }
 async function benchmark(){
@@ -206,6 +206,7 @@ async function act(name,b){
  case 'reload':location.reload();break;
  case 'print':window.print();break;
  case 'evidence':evidence();break;
+ case 'copy':try{await navigator.clipboard.writeText(op.intent.id);b.textContent='Copied'}catch{b.textContent='Select the reference above to copy it manually'}break;
  case 'export':{
   const link=document.createElement('a');link.download='through-'+op.intent.id.slice(0,8)+'.json';link.href=URL.createObjectURL(new Blob([JSON.stringify(op,null,2)],{type:'application/json'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000);break;
  }

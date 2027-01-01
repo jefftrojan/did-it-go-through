@@ -21,3 +21,26 @@ test('nsDeploy runs both read tools, with no reference or receipt in model outpu
     assert.deepEqual(reads.sort(),['payment','ticket']);assert.match(answer,/settled/);assert.match(answer,/issued/);
   } finally {hooks.deregister();globalThis.fetch=old;delete globalThis.location}
 });
+for(const role of ['payment','ticket'])test(role+' provider registers its schema and rejects non-hex references',async()=>{
+  const {checkSchema}=await import('../dist/runtime/actions.js');
+  const {registerActions}=await import('../dist/'+role+'/site-actions.js');
+  let action;
+  registerActions({register(def){checkSchema(def.inputSchema);action=def}});
+  assert.equal(action.effect,'read');
+  assert.equal((await action.execute({id:'z'.repeat(32)})).status,'invalid');
+});
+test('public peer action classifies redacted facts without allowing booking IDs or writes',async()=>{
+  const {checkSchema,validateData}=await import('../dist/runtime/actions.js');
+  const {registerActions}=await import('../dist/site-actions.js');
+  const catalog=[];
+  registerActions({register(a){checkSchema(a.inputSchema);catalog.push(a)}});
+  assert.deepEqual(catalog.filter(a=>a.availability==='bridge').map(a=>a.name).sort(),['classify_evidence','recovery_policy']);
+  const action=catalog.find(a=>a.name==='classify_evidence');
+  const args={wallet:'settled',operator:'issued',charges:1,tickets:1,detailsMatch:true,receiptPresent:true,receiptMatches:true,ticketPresent:true};
+  validateData(action.inputSchema,args);
+  assert.throws(()=>validateData(action.inputSchema,{...args,id:'private'}));
+  assert.equal(action.execute(args).state,'confirmed');
+  assert.equal(action.execute({...args,wallet:'unknown'}).state,'unknown');
+  assert.equal(action.execute({...args,receiptMatches:false}).state,'conflict');
+  assert.equal(action.execute({...args,charges:2}).automaticRetry,false);
+});

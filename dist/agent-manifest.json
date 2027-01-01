@@ -33,7 +33,8 @@
     "agentTools": [
       "read_payment",
       "read_ticket",
-      "recovery_policy"
+      "recovery_policy",
+      "classify_evidence"
     ]
   }
 }

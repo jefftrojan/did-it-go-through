@@ -7,3 +7,4 @@ export type Read = (name:'payment'|'ticket')=>Promise<{status:string}>;
 export declare function recover(intent:Intent, providers:Providers, run?:(read:Read)=>Promise<unknown>, timeout?:number):Promise<Result>;
 export declare function evaluate(intent:Intent,payment:Payment|null,ticket:Ticket|null):Result['state'];
 export declare function newIntent(day:string,seat:string,mode:string):Intent;
+export declare function classify(evidence:{wallet:'settled'|'declined'|'unknown',operator:'issued'|'none'|'unknown',charges:number,tickets:number,detailsMatch:boolean,receiptPresent:boolean,receiptMatches:boolean,ticketPresent:boolean}):Result['state'];

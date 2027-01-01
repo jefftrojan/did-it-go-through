@@ -23,11 +23,12 @@
           ]
         }
       },
-      "instructions": "Delegate to both the payment_reader and ticket_reader to reconcile one pending operation. For an external caller explain the recovery policy using website_recovery_policy. Only report the returned evidence. Never retry or initiate any transaction. If evidence is incomplete, explicitly say the result is unknown.",
+      "instructions": "Delegate to both the payment_reader and ticket_reader to reconcile one pending operation. For an external caller explain the recovery policy using website_recovery_policy. Only report the returned evidence. Never retry or initiate any transaction. If evidence is incomplete, explicitly say the result is unknown. For external callers with complete redacted evidence use website_classify_evidence. Never invent missing fields. Label classification as caller supplied.",
       "tools": [
         "payment_reader",
         "ticket_reader",
-        "website_recovery_policy"
+        "website_recovery_policy",
+        "website_classify_evidence"
       ]
     },
     {
@@ -83,6 +84,10 @@
     {
       "name": "website_recovery_policy",
       "toolbox": "website_recovery_policy"
+    },
+    {
+      "name": "website_classify_evidence",
+      "toolbox": "website_classify_evidence"
     }
   ]
 }
