@@ -1,4 +1,4 @@
-import {validateIntent,recordPayment,recordTicket} from './recovery.js';
+import {validateIntent,recordPayment,recordTicket} from './recovery.js?v=3';
 // Independent stores. Respond only on transaction completion, after IndexedDB commits.
 export async function transaction(role,id,make){
   if(!['payment','ticket'].includes(role)||!/^[0-9a-f]{32}$/.test(id))throw Error('Invalid reference');

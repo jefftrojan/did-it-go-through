@@ -87,5 +87,5 @@ export async function launch(port=4173,folder='.records'){
   return {origins,close:async()=>{await Promise.all(servers.map(s=>new Promise(done=>s.close(done))));pay.close();pass.close()}};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
-  const {origins}=await launch(Number(process.env.PORT||4173));console.log('Open',origins.home,'\nWallet',origins.payment,'\nTicket office',origins.ticket);
+  const {origins}=await launch(Number(process.env.PORT||4173));console.log('Open',origins.home,'\nWallet',origins.payment,'\nFulfillment service',origins.ticket);
 }

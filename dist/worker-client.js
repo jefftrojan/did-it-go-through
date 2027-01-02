@@ -1,7 +1,7 @@
-import {noTicket} from './recovery.js';
+import {noTicket} from './recovery.js?v=3';
 function call(action,intent){
   return new Promise((resolve,reject)=>{
-    const worker=new Worker(new URL('./office-worker.js',import.meta.url),{type:'module'});
+    const worker=new Worker(new URL('./office-worker.js?v=3',import.meta.url),{type:'module'});
     function finish(data){
       clearTimeout(timer);worker.terminate();
       if(!data||data.unavailable||data.disconnected)return reject(Error('No acknowledgement'));

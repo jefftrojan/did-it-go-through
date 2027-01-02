@@ -23,6 +23,6 @@ export async function runGraph(read,{key='',model='',providerId=''}={}){
   if(!key)engine.top.llm.chat=planner(providerId);
   const clear=attachReader(read);
   try{
-    return await engine.run(providerId?'Inspect operation '+providerId:'Check payment and ticket for the current operation. Delegate once to each reader, then report both results.');
+    return await engine.run(providerId?'Inspect operation '+providerId:'Check payment and fulfillment for the current operation. Delegate once to each reader, then report both results.');
   }finally{clear()}
 }

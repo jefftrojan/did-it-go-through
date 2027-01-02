@@ -1,4 +1,4 @@
-import {perform} from './database.js';
+import {perform} from './database.js?v=3';
 self.onmessage=async ({data:{action,intent}})=>{
   try{
     const result=await perform(action,intent);

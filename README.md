@@ -52,18 +52,24 @@ console.log(classify(renewal))                            // paid
 console.log(classify({ ...renewal, operator: 'unknown' })) // unknown
 ```
 
-For an online store, the second record could be an order. For a mobile top-up, it could be the carrier's credit record. These are adaptation examples. You supply the provider lookups and comparison logic for your domain. Use `none` only when the provider can establish absence. A timeout or a stale lookup should yield `unknown`.
-
-The included end-to-end implementation uses a simulated payment and ticket issuance. Its [typed adapters](dist/recovery.d.ts) and intent validation check specific journey details. Replace those checks when adapting the full workflow. The classifier assumes one charge and one fulfillment per operation. Split payments, partial deliveries, and refunds need their own rules.
+Use `none` only when the provider can establish absence. A timeout or a stale lookup should yield `unknown`. For an online store, the second record could be an order. Supply the lookups and comparison logic for your domain. The classifier assumes one charge and one fulfillment per operation. Split payments, partial deliveries, and refunds need their own rules.
 
 ## Try a lost confirmation
 
-[Open the sandbox](https://jefftrojan.github.io/did-it-go-through/dist/). The demo uses a fictional ticket so you can inspect both sides of a transaction without real money, accounts, or API keys.
+[Open the sandbox](https://jefftrojan.github.io/did-it-go-through/dist/). All three workflows use simulated records. They require no real money, accounts, or API keys.
 
-1. Leave **After ticket issuance** selected. Choose **Review booking** and approve the simulated payment.
-2. Reload the page while confirmation is missing. Choose **Recover booking**, then **View records**. Compare the receipts and check that there is still only one charge.
-3. Start another simulation with **After payment**. This time the second step is missing. Review the offer to issue against the existing receipt for **0 RWF**.
-4. Try **During verification**. One provider is unreachable on the first check. The agent waits for evidence before offering a next step.
+| Choose a workflow | What the agent checks after payment | What it can offer if that step is missing |
+| --- | --- | --- |
+| Subscription | Activation for the approved workspace, plan and access period | Activate the plan against the original receipt |
+| Mobile top-up | Data credit for the selected recipient, bundle and validity period | Credit the bundle without a second payment |
+| Travel | Ticket for the original route, date, time and seat | Issue the ticket against the original receipt |
+
+1. On **Subscription**, leave **After activation** selected. Choose **Review renewal** and approve the simulated payment.
+2. Reload the page after the connection drops. Choose **Recover transaction**, then **View records**. Compare the receipts and check that there is still only one charge.
+3. Switch to **Mobile top-up**. Select **After payment** and run the simulation. After recovery, choose **Review top-up** and approve the missing credit for **0 RWF**.
+4. Try **During verification** in any workflow. One provider is unreachable on the first check. The agent waits for evidence before offering a next step.
+
+Switching workflows preserves pending operations. Each workflow has its own details and fulfillment reference. The [typed adapters](dist/recovery.d.ts) retain the original `ticket` field name for fulfillment so existing callers and saved records keep working.
 
 ## Integrate with the agent network
 
@@ -76,7 +82,7 @@ import { recover } from './dist/recovery.js'
 
 const { state, payment, ticket } = await recover(intent, {
   payment: readWalletByIntent,
-  ticket: readTicketOfficeByIntent
+  ticket: readFulfillmentByIntent
 })
 ```
 
@@ -106,7 +112,7 @@ On GitHub Pages, a worker drops the response after writing to browser storage. T
 
 ## Testing and limits
 
-The simulator's **Developer kit** runs 500 synthetic cases in memory. The [test suite](tests) covers duplicate deliveries, conflicting evidence, timeouts, restart recovery, agent tools, and browser flows. These tests check correctness under the simulated conditions.
+The simulator's **Developer kit** runs 500 synthetic cases across the three workflows in memory. The [test suite](tests) covers duplicate deliveries, conflicting evidence, timeouts, restart recovery, agent tools, and browser flows. These tests check correctness under the simulated conditions.
 
 Duplicate protection applies to a single operation ID. A fresh operation on a different device can still repeat a purchase. The sandbox assumes honest providers and omits production authentication and settlement. Keep the demo adapters away from real funds.
 

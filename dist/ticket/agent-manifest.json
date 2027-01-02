@@ -1,11 +1,11 @@
 {
-  "brand": "ticket ledger",
+  "brand": "Fulfillment ledger",
   "networks": [
     {
       "name": "provider",
       "front_man": "ticket_reader",
       "hocon": "./provider.network.json",
-      "description": "Read the ticket status of a sandbox operation through its read-only tool."
+      "description": "Read the fulfillment status of a sandbox operation through its read-only tool."
     }
   ],
   "llm_router": {
@@ -28,7 +28,7 @@
   },
   "actions": {
     "version": 1,
-    "module": "./site-actions.js?v=2",
+    "module": "./site-actions.js?v=3",
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
       "inspect_record"

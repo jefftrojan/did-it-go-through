@@ -10,7 +10,7 @@ export function registerActions(actions){
       const res=await fetch('/api/payment/'+id,{cache:'no-store'});
       if(!res.ok)throw Error('Provider unavailable');record=await res.json();
     }else{
-      const {transaction}=await import('../database.js');record=await transaction('payment',id);
+      const {transaction}=await import('../database.js?v=3');record=await transaction('payment',id);
     }
     const out=document.querySelector('pre#output');
     if(out)out.textContent=record?JSON.stringify(record,null,2):'No record for this ID.';

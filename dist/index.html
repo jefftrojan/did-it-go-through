@@ -7,7 +7,7 @@
 <meta property="og:title" content="Through · Transaction recovery for AI agents">
 <meta property="og:description" content="Through helps developers build AI agents that check payment and fulfillment records after a lost confirmation without repeating the transaction.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23007860'/%3E%3Cpath d='m7 20 9 9 17-19' fill='none' stroke='white' stroke-width='5'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./style.css?v=3">
 </head>
 <body>
 <header><div class="wrap bar">
@@ -16,16 +16,11 @@
 <button class="help" data-act="help"><i data-icon="info"></i>How it works</button>
 </div></header>
 <main class="wrap">
-<section class="intro"><div><h1>Did it go through?</h1><p>See how Through helps AI agents verify interrupted transactions without charging users twice.</p></div><span class="tag"><i data-icon="flask"></i> Sandbox</span></section>
+<section class="intro"><div><h1>Did it go through?</h1><p>See how an AI agent checks what you paid for and what you received when confirmation goes missing.</p></div><span class="tag"><i data-icon="flask"></i> Sandbox</span></section>
+<div class="workflows" role="group" aria-label="Choose a transaction" id="workflows"></div>
 <div id="alert" role="alert" hidden></div>
 <div class="grid">
-<section class="ticket" aria-label="Bus ticket">
-<div class="land"><img src="./route.svg" alt="An orange coach driving past green hills and a lake at sunrise"><div class="route"><div class="line"><i data-icon="bus"></i> Great Lakes Express</div>
-<div class="cities">Kigali <svg viewBox="0 0 50 24" aria-label="to"><path d="M1 12H47M36 2L47 12 36 22" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg> Kampala</div>
-</div></div>
-<div class="details" id="details"></div><div class="tear"></div>
-<div class="stub"><div><span id="flag" class="flag"></span><span id="serial"></span></div><div id="barcode" aria-hidden="true"></div></div>
-</section>
+<section class="card proof" id="proof" aria-label="Transaction and provider checks"></section>
 <section class="card controls" id="controls" aria-label="Simulation controls" aria-live="polite"></section>
 </div>
 <section class="card trace">
@@ -36,5 +31,5 @@
 </main>
 <dialog id="dialog" aria-labelledby="dialog-title"><div class="sheet"><div class="dhead"><h2 id="dialog-title"></h2><button class="x" data-act="close" aria-label="Close dialog">×</button></div><div id="content"></div></div></dialog>
 <noscript>JavaScript is required for this browser-based simulator.</noscript>
-<script type="module" src="./app.js?v=2"></script>
+<script type="module" src="./app.js?v=3"></script>
 </body></html>

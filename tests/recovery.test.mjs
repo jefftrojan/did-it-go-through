@@ -80,3 +80,28 @@ test('500 browser-provider scenarios and 2500 duplicate deliveries preserve card
  assert.equal([...tables.payment.values()].reduce((n,p)=>p.charges+n,0),400);
  assert.equal(tables.ticket.size,300);
 });
+
+import {newOperation} from '../dist/recovery.js';
+for(const kind of ['subscription','topup','travel'])test(kind+' verifies its own request and never replays a charge',async()=>{
+ const store=journal(storage()),providers=localProviders(store);
+ for(const mode of ['lost','paid','offline','declined','normal']){
+   const x=newOperation(kind,'2027-01-11',mode);
+   if(['normal','declined'].includes(mode))await providers.book(x);
+   else await assert.rejects(providers.book(x));
+   if(mode==='offline')assert.equal((await recover(x,{...providers,payment:async()=>null})).state,'unknown');
+   const before=await recover(x,providers);
+   assert.equal(before.state,mode==='declined'?'declined':mode==='paid'?'paid':'confirmed');
+   if(mode==='declined')continue;
+   await providers.issue(x);await providers.issue(x);
+   const r=await recover(x,providers);
+   assert.equal(r.state,'confirmed');assert.deepEqual(r.payment,before.payment);
+   assert.equal(r.ticket.issued,1);assert.equal(r.payment.charges,1);
+   for(const field of Object.keys(x)){
+     const other={...x,[field]:'wrong'};
+     assert.equal(evaluate(x,r.payment,{...r.ticket,intent:other}),'conflict');
+   }
+   const other={...newOperation(kind==='subscription'?'topup':'subscription',x.day,mode),id:x.id};
+   await assert.rejects(providers.issue(other));await assert.rejects(providers.book(other),/already bound/);
+   assert.throws(()=>validateIntent({...x,amount:1}));
+ }
+});

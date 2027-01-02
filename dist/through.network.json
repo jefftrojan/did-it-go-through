@@ -55,7 +55,7 @@
     {
       "name": "ticket_reader",
       "function": {
-        "description": "Check the ticket provider for the current operation. Return the result unchanged.",
+        "description": "Check the fulfillment provider for the current operation. Return the result unchanged.",
         "parameters": {
           "type": "object",
           "properties": {
@@ -68,7 +68,7 @@
           ]
         }
       },
-      "instructions": "Check the ticket provider for the current operation. Return the result unchanged. Only report the returned evidence. Never retry or initiate any transaction. If evidence is incomplete, explicitly say the result is unknown.",
+      "instructions": "Check the fulfillment provider for the current operation. Return the result unchanged. Only report the returned evidence. Never retry or initiate any transaction. If evidence is incomplete, explicitly say the result is unknown.",
       "tools": [
         "website_read_ticket"
       ]
